@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agraios Epic - Desert Perpetual Raid Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #f39c12;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: #ecf0f1;
+            opacity: 0.8;
+        }
+
+        .encounter-field {
+            position: relative;
+            width: 100%;
+            max-width: 1200px;
+            height: 600px;
+            margin: 0 auto 30px auto;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .bottom-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .toroid {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #1a1a1a, #000000);
+            border: 4px solid #333333;
+            cursor: default;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.4em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+            box-shadow: 
+                0 0 15px rgba(0, 0, 0, 0.5),
+                inset 0 0 30px rgba(255, 255, 255, 0.05);
+        }
+
+        .toroid.aquamarine {
+            background: radial-gradient(circle at 30% 30%, #7fffd4, #4dd0e1);
+            border-color: #26c6da;
+            box-shadow: 
+                0 0 20px rgba(127, 255, 212, 0.6),
+                inset 0 0 30px rgba(255, 255, 255, 0.1);
+        }
+
+        .toroid.rose {
+            background: radial-gradient(circle at 30% 30%, #ff69b4, #e91e63);
+            border-color: #f06292;
+            box-shadow: 
+                0 0 20px rgba(255, 105, 180, 0.6),
+                inset 0 0 30px rgba(255, 255, 255, 0.1);
+        }
+
+        .toroid.gray {
+            background: radial-gradient(circle at 30% 30%, #d3d3d3, #a9a9a9);
+            border-color: #bdbdbd;
+            box-shadow: 
+                0 0 20px rgba(211, 211, 211, 0.6),
+                inset 0 0 30px rgba(255, 255, 255, 0.1);
+        }
+
+        .toroid.activated {
+            opacity: 0.2;
+        }
+
+        .not-button {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            color: white;
+            border: 2px solid #ffffff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            display: none;
+        }
+
+        .not-button:hover {
+            transform: translateX(-50%) scale(1.05);
+            box-shadow: 0 3px 12px rgba(231, 76, 60, 0.4);
+        }
+
+        .not-button.visible {
+            display: block;
+        }
+
+        .not-this-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-size: 0.9em;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 3px 15px rgba(231, 76, 60, 0.5);
+            border: 2px solid #fff;
+            display: none;
+            z-index: 10;
+        }
+
+        .run-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            font-size: 4em;
+            font-weight: bold;
+            padding: 30px 60px;
+            border-radius: 20px;
+            border: 5px solid #ffffff;
+            box-shadow: 
+                0 0 50px rgba(255, 107, 107, 0.8),
+                inset 0 0 30px rgba(255, 255, 255, 0.2);
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.7);
+            animation: pulse-run 1s infinite alternate;
+            z-index: 1000;
+            display: none;
+        }
+
+        @keyframes pulse-run {
+            from { 
+                transform: translate(-50%, -50%) scale(1);
+                box-shadow: 0 0 50px rgba(255, 107, 107, 0.8), inset 0 0 30px rgba(255, 255, 255, 0.2);
+            }
+            to { 
+                transform: translate(-50%, -50%) scale(1.05);
+                box-shadow: 0 0 80px rgba(255, 107, 107, 1), inset 0 0 40px rgba(255, 255, 255, 0.3);
+            }
+        }
+
+        .diamond-controls {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            transition: opacity 0.3s ease;
+        }
+
+        .diamond-controls.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .color-circle {
+            position: absolute;
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .color-circle:hover {
+            transform: scale(1.1);
+            border-color: rgba(255, 255, 255, 0.8);
+        }
+
+        .color-circle.aquamarine-btn {
+            background: radial-gradient(circle at 30% 30%, #7fffd4, #4dd0e1);
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .color-circle.rose-btn {
+            background: radial-gradient(circle at 30% 30%, #ff69b4, #e91e63);
+            top: 50%;
+            left: 0;
+            transform: translateY(-50%);
+        }
+
+        .color-circle.gray-btn {
+            background: radial-gradient(circle at 30% 30%, #d3d3d3, #a9a9a9);
+            top: 50%;
+            right: 0;
+            transform: translateY(-50%);
+        }
+
+        .color-circle.reset-btn {
+            background: radial-gradient(circle at 30% 30%, #666666, #333333);
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .color-circle.reset-btn:hover {
+            background: radial-gradient(circle at 30% 30%, #888888, #555555);
+        }
+
+        .toroid:hover {
+            box-shadow: 
+                0 0 30px rgba(52, 152, 219, 0.6),
+                inset 0 0 20px rgba(255, 255, 255, 0.2);
+            border-color: #e67e22;
+        }
+
+        .toroid.active {
+            background: radial-gradient(circle at 30% 30%, #27ae60, #2c3e50);
+            border-color: #2ecc71;
+            box-shadow: 
+                0 0 30px rgba(39, 174, 96, 0.6),
+                inset 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+
+        .toroid.critical {
+            background: radial-gradient(circle at 30% 30%, #e74c3c, #2c3e50);
+            border-color: #c0392b;
+            box-shadow: 
+                0 0 30px rgba(231, 76, 60, 0.6),
+                inset 0 0 20px rgba(255, 255, 255, 0.2);
+            animation: pulse-red 1s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 30px rgba(231, 76, 60, 0.6), inset 0 0 20px rgba(255, 255, 255, 0.2); }
+            50% { box-shadow: 0 0 50px rgba(231, 76, 60, 0.9), inset 0 0 20px rgba(255, 255, 255, 0.3); }
+            100% { box-shadow: 0 0 30px rgba(231, 76, 60, 0.6), inset 0 0 20px rgba(255, 255, 255, 0.2); }
+        }
+
+        /* Positioning for larger toroids with center space */
+        .toroid-1 {
+            /* Bottom-left */
+            bottom: 30px;
+            left: 30px;
+        }
+
+        .toroid-2 {
+            /* Middle-left - positioned to avoid collision with toroid 1 */
+            bottom: 260px; /* 30px + 200px + 30px spacing */
+            left: 30px;
+        }
+
+        .toroid-3 {
+            /* Top-center */
+            top: 30px;
+            left: calc(50% - 100px); /* Half toroid width for true center */
+        }
+
+        .toroid-4 {
+            /* Middle-right - positioned to avoid collision with toroid 5 */
+            bottom: 260px; /* 30px + 200px + 30px spacing */
+            right: 30px;
+        }
+
+        .toroid-5 {
+            /* Bottom-right */
+            bottom: 30px;
+            right: 30px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .panel-title {
+            font-size: 1.4em;
+            color: #3498db;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .button {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .button.danger {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+        }
+
+        .button.success {
+            background: linear-gradient(45deg, #27ae60, #229954);
+        }
+
+        .button:disabled {
+            background: linear-gradient(45deg, #666666, #555555);
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .button:disabled:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .encounter-field {
+                height: 500px;
+                max-width: 100%;
+            }
+            
+            .not-button {
+                top: 8px;
+                padding: 6px 12px;
+                font-size: 0.8em;
+            }
+            
+            .run-display {
+                font-size: 3em;
+                padding: 20px 40px;
+            }
+            
+            .toroid {
+                width: 140px;
+                height: 140px;
+                font-size: 1.1em;
+            }
+            
+            .diamond-controls {
+                width: 105px;
+                height: 105px;
+                transition: opacity 0.3s ease;
+            }
+            
+            .color-circle {
+                width: 40px;
+                height: 40px;
+            }
+            
+
+            
+            .toroid-1 {
+                /* Bottom-left */
+                bottom: 20px;
+                left: 20px;
+            }
+            
+            .toroid-2 {
+                /* Middle-left - avoid collision with toroid 1 */
+                bottom: 180px; /* 20px + 140px + 20px spacing */
+                left: 20px;
+            }
+            
+            .toroid-3 {
+                /* Top-center */
+                top: 20px;
+                left: calc(50% - 70px); /* Half toroid width for center */
+            }
+            
+            .toroid-4 {
+                /* Middle-right - avoid collision with toroid 5 */
+                bottom: 180px; /* 20px + 140px + 20px spacing */
+                right: 20px;
+            }
+            
+            .toroid-5 {
+                /* Bottom-right */
+                bottom: 20px;
+                right: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .encounter-field {
+                height: 400px;
+            }
+            
+            .not-button {
+                top: 5px;
+                padding: 4px 8px;
+                font-size: 0.7em;
+            }
+            
+            .toroid {
+                width: 150px;
+                height: 150px;
+                font-size: 1em;
+            }
+            
+            .diamond-controls {
+                width: 120px;
+                height: 120px;
+                transition: opacity 0.3s ease;
+            }
+            
+            .color-circle {
+                width: 45px;
+                height: 45px;
+            }
+            
+            .toroid-1 {
+                /* Bottom-left */
+                bottom: 15px;
+                left: 15px;
+            }
+            
+            .toroid-2 {
+                /* Middle-left - avoid collision with toroid 1 */
+                bottom: 180px; /* 15px + 150px + 15px spacing */
+                left: 15px;
+            }
+            
+            .toroid-3 {
+                /* Top-center */
+                top: 15px;
+                left: calc(50% - 75px); /* Half toroid width for center */
+            }
+            
+            .toroid-4 {
+                /* Middle-right - avoid collision with toroid 5 */
+                bottom: 180px; /* 15px + 150px + 15px spacing */
+                right: 15px;
+            }
+            
+            .toroid-5 {
+                /* Bottom-right */
+                bottom: 15px;
+                right: 15px;
+            }
+            
+            .run-display {
+                font-size: 1.8em;
+                padding: 12px 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">AGRAIOS EPIC</h1>
+            <p class="subtitle">Desert Perpetual Raid Encounter Tracker</p>
+        </div>
+
+        <!-- Encounter Field with Toroids -->
+        <div class="encounter-field">
+            <div class="toroid toroid-1" onclick="toggleToroidActivation(1)">
+                <div class="not-button" onclick="event.stopPropagation(); setNotToroid(1)">NOT!</div>
+                <div class="not-this-label" id="notLabel1">NOT THIS ONE</div>
+                <div class="diamond-controls">
+                    <div class="color-circle aquamarine-btn" onclick="event.stopPropagation(); setToroidColor(1, 'aquamarine')"></div>
+                    <div class="color-circle rose-btn" onclick="event.stopPropagation(); setToroidColor(1, 'rose')"></div>
+                    <div class="color-circle gray-btn" onclick="event.stopPropagation(); setToroidColor(1, 'gray')"></div>
+                    <div class="color-circle reset-btn" onclick="event.stopPropagation(); resetToroid(1)"></div>
+                </div>
+            </div>
+            <div class="toroid toroid-2" onclick="toggleToroidActivation(2)">
+                <div class="not-button" onclick="event.stopPropagation(); setNotToroid(2)">NOT!</div>
+                <div class="not-this-label" id="notLabel2">NOT THIS ONE</div>
+                <div class="diamond-controls">
+                    <div class="color-circle aquamarine-btn" onclick="event.stopPropagation(); setToroidColor(2, 'aquamarine')"></div>
+                    <div class="color-circle rose-btn" onclick="event.stopPropagation(); setToroidColor(2, 'rose')"></div>
+                    <div class="color-circle gray-btn" onclick="event.stopPropagation(); setToroidColor(2, 'gray')"></div>
+                    <div class="color-circle reset-btn" onclick="event.stopPropagation(); resetToroid(2)"></div>
+                </div>
+            </div>
+            <div class="toroid toroid-3" onclick="toggleToroidActivation(3)">
+                <div class="not-button" onclick="event.stopPropagation(); setNotToroid(3)">NOT!</div>
+                <div class="not-this-label" id="notLabel3">NOT THIS ONE</div>
+                <div class="diamond-controls">
+                    <div class="color-circle aquamarine-btn" onclick="event.stopPropagation(); setToroidColor(3, 'aquamarine')"></div>
+                    <div class="color-circle rose-btn" onclick="event.stopPropagation(); setToroidColor(3, 'rose')"></div>
+                    <div class="color-circle gray-btn" onclick="event.stopPropagation(); setToroidColor(3, 'gray')"></div>
+                    <div class="color-circle reset-btn" onclick="event.stopPropagation(); resetToroid(3)"></div>
+                </div>
+            </div>
+            <div class="toroid toroid-4" onclick="toggleToroidActivation(4)">
+                <div class="not-button" onclick="event.stopPropagation(); setNotToroid(4)">NOT!</div>
+                <div class="not-this-label" id="notLabel4">NOT THIS ONE</div>
+                <div class="diamond-controls">
+                    <div class="color-circle aquamarine-btn" onclick="event.stopPropagation(); setToroidColor(4, 'aquamarine')"></div>
+                    <div class="color-circle rose-btn" onclick="event.stopPropagation(); setToroidColor(4, 'rose')"></div>
+                    <div class="color-circle gray-btn" onclick="event.stopPropagation(); setToroidColor(4, 'gray')"></div>
+                    <div class="color-circle reset-btn" onclick="event.stopPropagation(); resetToroid(4)"></div>
+                </div>
+            </div>
+            <div class="toroid toroid-5" onclick="toggleToroidActivation(5)">
+                <div class="not-button" onclick="event.stopPropagation(); setNotToroid(5)">NOT!</div>
+                <div class="not-this-label" id="notLabel5">NOT THIS ONE</div>
+                <div class="diamond-controls">
+                    <div class="color-circle aquamarine-btn" onclick="event.stopPropagation(); setToroidColor(5, 'aquamarine')"></div>
+                    <div class="color-circle rose-btn" onclick="event.stopPropagation(); setToroidColor(5, 'rose')"></div>
+                    <div class="color-circle gray-btn" onclick="event.stopPropagation(); setToroidColor(5, 'gray')"></div>
+                    <div class="color-circle reset-btn" onclick="event.stopPropagation(); resetToroid(5)"></div>
+                </div>
+            </div>
+            
+            <div class="bottom-controls">
+                <button class="button success" onclick="completePhaseOne()" id="phaseCompleteBtn" disabled>Phase 1 Complete</button>
+                <button class="button success" onclick="completePhaseTwo()" id="discoveryCompleteBtn" style="display: none;" disabled>Discovery Complete</button>
+                <button class="button" onclick="resetDiscovery()" id="resetDiscoveryBtn" style="display: none;">Reset Discovery</button>
+                <button class="button" onclick="resetAllToroids()">Reset All</button>
+            </div>
+            
+            <div class="run-display" id="runDisplay">RUN!</div>
+        </div>
+    </div>
+
+    <script>
+        // Toroid state management
+        let toroidStates = {
+            1: 'black',
+            2: 'black', 
+            3: 'black',
+            4: 'black',
+            5: 'black'
+        };
+
+        let phaseOneComplete = false;
+        let phaseTwoComplete = false;
+        let toroidActivations = {
+            1: false,
+            2: false,
+            3: false,
+            4: false,
+            5: false
+        };
+        let toroidCompletions = {
+            1: false,
+            2: false,
+            3: false,
+            4: false,
+            5: false
+        };
+
+        function setToroidColor(id, color) {
+            toroidStates[id] = color;
+            const toroid = document.querySelector(`.toroid-${id}`);
+            toroid.className = `toroid toroid-${id} ${color}`;
+            console.log(`Toroid ${id} set to: ${color}`);
+            checkPhaseOneReady();
+        }
+
+        function resetToroid(id) {
+            toroidStates[id] = 'black';
+            const toroid = document.querySelector(`.toroid-${id}`);
+            toroid.className = `toroid toroid-${id}`;
+            console.log(`Toroid ${id} reset to black`);
+            checkPhaseOneReady();
+        }
+
+        function checkPhaseOneReady() {
+            const phaseBtn = document.getElementById('phaseCompleteBtn');
+            const allColorsAssigned = Object.values(toroidStates).every(state => state !== 'black');
+            
+            if (allColorsAssigned && !phaseOneComplete) {
+                phaseBtn.disabled = false;
+                console.log('Phase 1 ready - all toroids have colors assigned');
+            } else {
+                phaseBtn.disabled = true;
+            }
+        }
+
+        function completePhaseOne() {
+            phaseOneComplete = true;
+            
+            // Hide all diamond controls
+            const diamondControls = document.querySelectorAll('.diamond-controls');
+            diamondControls.forEach(control => {
+                control.classList.add('hidden');
+            });
+            
+            // Show NOT! buttons for phase 2
+            const notButtons = document.querySelectorAll('.not-button');
+            notButtons.forEach(button => {
+                button.classList.add('visible');
+            });
+            
+            // Update button visibility
+            document.getElementById('phaseCompleteBtn').style.display = 'none';
+            document.getElementById('discoveryCompleteBtn').style.display = 'block';
+            document.getElementById('resetDiscoveryBtn').style.display = 'block';
+            
+            checkDiscoveryReady();
+            console.log('Phase One completed - entering activation discovery phase');
+        }
+
+        function checkDiscoveryReady() {
+            if (!phaseOneComplete || phaseTwoComplete) return;
+            
+            const activatedCount = Object.values(toroidActivations).filter(active => active).length;
+            const discoveryBtn = document.getElementById('discoveryCompleteBtn');
+            
+            if (activatedCount === 4) {
+                discoveryBtn.disabled = false;
+                console.log('Discovery ready - 4 toroids marked for activation');
+            } else {
+                discoveryBtn.disabled = true;
+            }
+        }
+
+        function completePhaseTwo() {
+            phaseTwoComplete = true;
+            
+            // Hide NOT! buttons
+            const notButtons = document.querySelectorAll('.not-button');
+            notButtons.forEach(button => {
+                button.classList.remove('visible');
+            });
+            
+            // Show "NOT THIS ONE" label on the toroid that doesn't need activation
+            for (let i = 1; i <= 5; i++) {
+                if (!toroidActivations[i]) {
+                    document.getElementById(`notLabel${i}`).style.display = 'block';
+                }
+            }
+            
+            // Hide discovery complete button
+            document.getElementById('discoveryCompleteBtn').style.display = 'none';
+            
+            // Hide reset discovery button
+            document.getElementById('resetDiscoveryBtn').style.display = 'none';
+            
+            console.log('Phase Two completed - entering activation phase');
+        }
+
+        function toggleToroidActivation(id) {
+            if (!phaseOneComplete) return; // Only works after phase 1
+            
+            if (phaseTwoComplete) {
+                // Phase 3: Complete activations
+                if (toroidActivations[id]) {
+                    toroidCompletions[id] = !toroidCompletions[id];
+                    updateToroidVisuals(id);
+                    checkAllActivationsComplete();
+                    console.log(`Toroid ${id} completion: ${toroidCompletions[id]}`);
+                }
+            } else {
+                // Phase 2: Discovery
+                toroidActivations[id] = !toroidActivations[id];
+                updateToroidVisuals(id);
+                checkDiscoveryReady();
+                console.log(`Toroid ${id} activation: ${toroidActivations[id]}`);
+            }
+        }
+
+        function setNotToroid(id) {
+            if (!phaseOneComplete || phaseTwoComplete) return; // Only works in phase 2
+            
+            // Set this toroid to NOT activated, all others to activated
+            for (let i = 1; i <= 5; i++) {
+                toroidActivations[i] = (i !== id);
+                updateToroidVisuals(i);
+            }
+            checkDiscoveryReady();
+            console.log(`Toroid ${id} set as NOT - all others need activation`);
+        }
+
+        function updateToroidVisuals(id) {
+            const toroid = document.querySelector(`.toroid-${id}`);
+            
+            if (phaseTwoComplete) {
+                // Phase 3: Show completion status
+                if (toroidActivations[id] && toroidCompletions[id]) {
+                    toroid.classList.remove('activated');
+                } else if (toroidActivations[id]) {
+                    toroid.classList.add('activated');
+                } else {
+                    toroid.classList.remove('activated');
+                }
+            } else {
+                // Phase 2: Show activation needs
+                if (toroidActivations[id]) {
+                    toroid.classList.add('activated');
+                } else {
+                    toroid.classList.remove('activated');
+                }
+            }
+        }
+
+        function checkAllActivationsComplete() {
+            const neededActivations = [];
+            const completedActivations = [];
+            
+            for (let i = 1; i <= 5; i++) {
+                if (toroidActivations[i]) {
+                    neededActivations.push(i);
+                    if (toroidCompletions[i]) {
+                        completedActivations.push(i);
+                    }
+                }
+            }
+            
+            if (neededActivations.length === completedActivations.length && neededActivations.length === 4) {
+                showRunDisplay();
+            }
+        }
+
+        function showRunDisplay() {
+            document.getElementById('runDisplay').style.display = 'block';
+            console.log('RUN! All activations complete!');
+        }
+
+        function resetDiscovery() {
+            // Reset all activation and completion states
+            for (let i = 1; i <= 5; i++) {
+                toroidActivations[i] = false;
+                toroidCompletions[i] = false;
+                updateToroidVisuals(i);
+                // Hide NOT THIS ONE labels
+                document.getElementById(`notLabel${i}`).style.display = 'none';
+            }
+            
+            // Hide RUN display
+            document.getElementById('runDisplay').style.display = 'none';
+            
+            // Reset to phase 2 if we were in phase 3
+            if (phaseTwoComplete) {
+                phaseTwoComplete = false;
+                const notButtons = document.querySelectorAll('.not-button');
+                notButtons.forEach(button => {
+                    button.classList.add('visible');
+                });
+                document.getElementById('discoveryCompleteBtn').style.display = 'block';
+            }
+            
+            checkDiscoveryReady();
+            console.log('Activation discovery reset');
+        }
+
+        function resetAllToroids() {
+            // Reset all phase states
+            phaseOneComplete = false;
+            phaseTwoComplete = false;
+            
+            // Reset all toroid states
+            for (let i = 1; i <= 5; i++) {
+                toroidStates[i] = 'black';
+                toroidActivations[i] = false;
+                toroidCompletions[i] = false;
+                const toroid = document.querySelector(`.toroid-${i}`);
+                toroid.className = `toroid toroid-${i}`;
+                // Hide NOT THIS ONE labels
+                document.getElementById(`notLabel${i}`).style.display = 'none';
+            }
+            
+            // Show all diamond controls
+            const diamondControls = document.querySelectorAll('.diamond-controls');
+            diamondControls.forEach(control => {
+                control.classList.remove('hidden');
+            });
+            
+            // Hide NOT! buttons and RUN display
+            const notButtons = document.querySelectorAll('.not-button');
+            notButtons.forEach(button => {
+                button.classList.remove('visible');
+            });
+            document.getElementById('runDisplay').style.display = 'none';
+            
+            // Reset button visibility
+            document.getElementById('phaseCompleteBtn').style.display = 'block';
+            document.getElementById('discoveryCompleteBtn').style.display = 'none';
+            document.getElementById('resetDiscoveryBtn').style.display = 'none';
+            checkPhaseOneReady();
+            
+            console.log('Complete reset - returned to initial state');
+        }
+
+
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Agraios Epic encounter field ready');
+            console.log('5 large toroids positioned: bottom-left, middle-left, top-center, middle-right, bottom-right');
+        });
+    </script>
+</body>
+</html>
